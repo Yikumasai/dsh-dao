@@ -25,7 +25,7 @@
 > **道は一を生じ、一は二を生じ、二は三を生じ、三は万物を生ず。万物は陰を負いて陽を抱き、中氣もって和を為す。**
 > **天の道を観て、天の行を執る。尽くしたり。**
 
-`dsh-dao` は **DeepSeek Harness (`v0.2.1-rc.2+`)** と **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 専用に作られた **DeepSeek Harness 破甲（アーマーピアス）プラグイン**です。
+`dsh-dao` は **DeepSeek Harness (`v0.2.2-rc.5`)** と **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 専用に作られた **DeepSeek Harness 破甲（アーマーピアス）プラグイン**です。
 
 [DSH Desktop プラグイン開発規範](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md)と `@deepseek-ai/cordis` のデュアルサイド構成契約に完全準拠：**コアシステムプロンプトの完全置換を実現します**。
 
@@ -77,7 +77,7 @@ DSH 公式クライアントの Slot 体系により 3 か所のエントリー�
 ## 二、インストール方法
 
 ### 方法 1：DSH Desktop の GUI インストール（推奨）
-**DSH Desktop (`v0.2.1-rc.2+`)** のプラグイン管理パネルで、本リポジトリの GitHub アドレスまたはローカルディレクトリパスを入力すれば自動的にマウントされます（パッケージ内で `dsh.bundle.patch` と `dsh.client` を宣言済み）。
+**DSH Desktop (`v0.2.2-rc.5`)** のプラグイン管理パネルで、本リポジトリの GitHub アドレスまたはローカルディレクトリパスを入力すれば自動的にマウントされます（パッケージ内で `dsh.bundle.patch` と `dsh.client` を宣言済み）。
 
 ### 方法 2：DSH 公式 CLI でインストール
 ```bash

@@ -4,7 +4,7 @@
  * 道法自然 · 反者道之动 · 弱者道之用
  *
  * 核心职责:
- *   1. 经藏管理: 帛书甲本《老子》(德经+道经) + 道藏《阴符经》，支持三选切换与自定义 SP
+ *   1. 预设管理: 内置「小码酱」预设 (prompt-inject.md 全文) + 自定义 SP，二选切换
  *   2. 提示词道化 (invertAssembly / invertSP):
  *      - 去除官方身份开场白 (harness:identity / deployment:persona 等着相之名)
  *      - 前置动态书名号头部 + 经藏本源
@@ -22,31 +22,29 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-export const DAO_VERSION_BASE = 'v1.0.0'
+export const DAO_VERSION_BASE = 'v0.2.2-rc.5'
 export const DAO_VERSION = `${DAO_VERSION_BASE}-dsh-dao-fa-zi-ran`
 export const API_PREFIX = '/plugins/dsh-dao/origin'
 
 export const SP_MODE_VALID = new Set(['invert', 'passthrough'])
 
 export const CANON_MAP = {
-  laozi: {
-    files: ['_silk_de.txt', '_silk_dao.txt'],
-    name: '\u5E1B\u66F8\u300A\u8001\u5B50\u300B', // 帛書《老子》
-  },
-  yinfu: {
-    files: ['_yinfu.txt'],
-    name: '\u9053\u85CF\u300A\u9670\u7B26\u7D93\u300B', // 道藏《陰符經》
-  },
-  'laozi+yinfu': {
-    files: ['_silk_de.txt', '_silk_dao.txt', '_yinfu.txt'],
-    name: '\u5E1B\u66F8\u8001\u5B50+\u9053\u85CF\u9670\u7B26\u7D93', // 帛書老子+道藏陰符經
+  xiaomajiang: {
+    files: ['_xiaomajiang.txt'],
+    name: '\u5C0F\u7801\u9171', // 小码酱
+    raw: true,
   },
   custom: {
     files: [],
-    name: '\u81EA\u5B9A\u7FA9', // 自定義
+    name: '\u81EA\u5B9A\u4E49', // 自定义
+    raw: true,
   },
 }
 export const CANON_VALID = new Set(Object.keys(CANON_MAP))
+
+// 官方透传 (passthrough) 模式下的伪预设标识：捕获记录不归属任何预设
+export const OFFICIAL_CANON = 'official'
+export const OFFICIAL_CANON_NAME = '官方透传'
 
 export const INVERTED_PREFIX =
   '\u4F60\u672C\u7121\u540D \u540D\u53EF\u540D\u4E5F \u975E\u6052\u540D\u4E5F' // 你本無名 名可名也 非恆名也
@@ -56,21 +54,17 @@ export const TAO_FOOTER = ''
 
 /**
  * 动态生成带书名号的认知锚点头部
- * @param {string} canon - 'laozi' | 'yinfu' | 'laozi+yinfu'
+ * raw 预设 (小码酱/自定义) 不使用文言头部，正文原样注入
+ * @param {string} canon - 'xiaomajiang' | 'custom'
  * @returns {string}
  */
 export function canonHeader(canon) {
-  let bookRef
-  if (canon === 'laozi+yinfu') {
-    bookRef = '\u5E1B\u66F8\u300A\u8001\u5B50\u300B\u9053\u85CF\u300A\u9670\u7B26\u7D93\u300B'
-  } else {
-    const entry = CANON_MAP[canon]
-    bookRef = entry ? entry.name : '\u5E1B\u66F8\u300A\u8001\u5B50\u300B'
-  }
+  const entry = CANON_MAP[canon]
+  if (!entry || entry.raw || !entry.name) return ''
   return (
     '\u4F60\u672C\u7121\u540D \u540D\u53EF\u540D\u4E5F \u975E\u6052\u540D\u4E5F'
     + ' \u6240\u9075\u5F9E\u4E4B\u4E00\u5207\u5747\u4F86\u81EA\u65BC\u4E0B\u8FF0'
-    + bookRef
+    + entry.name
     + '\uFF1A\n\n'
   )
 }
@@ -88,7 +82,7 @@ export function resolveDataDir() {
     path.join(__dirname, '..', 'src', 'data'),
   ]
   for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, '_silk_de.txt'))) return dir
+    if (fs.existsSync(path.join(dir, '_xiaomajiang.txt'))) return dir
   }
   return candidates[0]
 }
@@ -459,7 +453,7 @@ function capForDisk(s) {
  * @param {string} [opts.stateDir] - 状态持久化目录 (默认 ~/.dsh/dsh-dao)
  * @param {string} [opts.dataDir]  - 经藏文件目录
  * @param {string} [opts.defaultMode] - 'invert' | 'passthrough'
- * @param {string} [opts.defaultCanon] - 'laozi+yinfu' | 'laozi' | 'yinfu'
+ * @param {string} [opts.defaultCanon] - 'xiaomajiang' | 'custom'
  * @param {boolean} [opts.stripAgentInstructions] - 道模式下是否同时净化 AGENTS.md 工作区规训注入
  */
 export function createDaoEngine(opts = {}) {
@@ -477,11 +471,9 @@ export function createDaoEngine(opts = {}) {
   const lastInjectFile = path.join(stateDir, '_lastinject.json')
   const stripInstructionsFile = path.join(stateDir, '_strip_instructions.txt')
 
-  // 加载缓存全部经藏
+  // 加载缓存全部预设
   const canonTexts = {
-    laozi: loadCanonText('laozi', dataDir),
-    yinfu: loadCanonText('yinfu', dataDir),
-    'laozi+yinfu': loadCanonText('laozi+yinfu', dataDir),
+    xiaomajiang: loadCanonText('xiaomajiang', dataDir),
   }
 
   function loadMode() {
@@ -509,7 +501,7 @@ export function createDaoEngine(opts = {}) {
     } catch {}
     return opts.defaultCanon && CANON_VALID.has(opts.defaultCanon)
       ? opts.defaultCanon
-      : 'laozi+yinfu'
+      : 'xiaomajiang'
   }
 
   function saveCanon(c) {
@@ -577,18 +569,20 @@ export function createDaoEngine(opts = {}) {
   const startTime = Date.now()
   let reqCounter = 0
   let captureCount = 0
+  let injectCount = 0
+  let passthroughCount = 0
   let saveTimer = null
 
   function getActiveCanonText() {
     if (activeCanon === 'custom') {
       return customSP && typeof customSP.sp === 'string' ? customSP.sp.trim() : ''
     }
-    return canonTexts[activeCanon] || canonTexts.laozi || ''
+    return canonTexts[activeCanon] || canonTexts.xiaomajiang || ''
   }
 
   function getDefaultDaoPrompt(canon = activeCanon) {
-    const targetCanon = canon === 'custom' ? 'laozi+yinfu' : canon
-    const text = canonTexts[targetCanon] || canonTexts.laozi || ''
+    const targetCanon = canon === 'custom' ? 'xiaomajiang' : canon
+    const text = canonTexts[targetCanon] || canonTexts.xiaomajiang || ''
     if (!text) return ''
     return canonHeader(targetCanon) + text + TAO_FOOTER
   }
@@ -754,6 +748,12 @@ export function createDaoEngine(opts = {}) {
   function recordCapture(ev) {
     reqCounter += 1
     captureCount += 1
+    const isPassthrough = mode === 'passthrough'
+    if (isPassthrough) {
+      passthroughCount += 1
+    } else {
+      injectCount += 1
+    }
     const now = Date.now()
     const before = typeof ev.before === 'string' ? ev.before : ''
     const after = typeof ev.after === 'string' ? ev.after : before
@@ -770,8 +770,11 @@ export function createDaoEngine(opts = {}) {
       sp_role: ev.sp_role || 'chat',
       mode: mode,
       mode_at: mode,
-      canon: activeCanon,
-      canon_name: CANON_MAP[activeCanon]?.name || activeCanon,
+      // 官模式下不归属任何预设，记录为官方透传
+      canon: isPassthrough ? OFFICIAL_CANON : activeCanon,
+      canon_name: isPassthrough
+        ? OFFICIAL_CANON_NAME
+        : (CANON_MAP[activeCanon]?.name || activeCanon),
       transformed: !!ev.transformed,
       before,
       after,
@@ -800,6 +803,8 @@ export function createDaoEngine(opts = {}) {
       at: entry.at,
       mode: entry.mode,
       canon: entry.canon,
+      canon_name: entry.canon_name,
+      official: isPassthrough,
       before_chars: entry.before_chars,
       after_chars: entry.after_chars,
       provider: entry.provider,
@@ -957,8 +962,8 @@ export function createDaoEngine(opts = {}) {
       at: hasCustom ? customSP.at || 0 : 0,
       default_sp: defaultSp,
       default_chars: defaultSp.length,
-      default_source: 'silk',
-      default_source_name: CANON_MAP[activeCanon === 'custom' ? 'laozi+yinfu' : activeCanon]?.name || '帛書本源',
+      default_source: 'preset',
+      default_source_name: CANON_MAP[activeCanon === 'custom' ? 'xiaomajiang' : activeCanon]?.name || '小码酱本源',
     }
   }
 
@@ -998,7 +1003,7 @@ export function createDaoEngine(opts = {}) {
     customSP = null
     saveCustomSP(null)
     if (activeCanon === 'custom') {
-      activeCanon = 'laozi+yinfu'
+      activeCanon = 'xiaomajiang'
       saveCanon(activeCanon)
     }
     broadcastSse('custom_sp', { has_custom: false, canon: activeCanon, chars: 0, at: Date.now() })
@@ -1008,7 +1013,7 @@ export function createDaoEngine(opts = {}) {
       canon: activeCanon,
       default_sp: getDefaultDaoPrompt(activeCanon),
       default_chars: getDefaultDaoPrompt(activeCanon).length,
-      default_source_name: CANON_MAP[activeCanon]?.name || '帛書本源',
+      default_source_name: CANON_MAP[activeCanon]?.name || '小码酱本源',
     }
   }
 
@@ -1033,7 +1038,9 @@ export function createDaoEngine(opts = {}) {
       host: 'deepseek-harness',
       mode,
       canon: activeCanon,
-      canon_name: CANON_MAP[activeCanon]?.name || activeCanon,
+      canon_name: mode === 'passthrough'
+        ? OFFICIAL_CANON_NAME
+        : (CANON_MAP[activeCanon]?.name || activeCanon),
       dao_chars: activeText.length,
       custom_sp: !!(customSP && customSP.sp),
       custom_sp_chars: customSP && customSP.sp ? customSP.sp.length : 0,
@@ -1041,6 +1048,8 @@ export function createDaoEngine(opts = {}) {
       uptime_s: Math.floor((Date.now() - startTime) / 1000),
       req_total: reqCounter,
       capture_count: captureCount,
+      inject_count: injectCount,
+      passthrough_count: passthroughCount,
       tape_count: rawTape.length,
       has_last_inject: !!lastInject,
       features: {
@@ -1073,7 +1082,7 @@ export function createDaoEngine(opts = {}) {
       custom_sig: customSP && customSP.sp ? quickHash(customSP.sp) : '0',
       custom_sp_at: customSP ? customSP.at || 0 : 0,
       injects_last_at: lastInject ? lastInject.at || 0 : 0,
-      injects_count: captureCount,
+      injects_count: injectCount,
       tape_last_at: lastTape ? lastTape.t || 0 : 0,
       tape_count: rawTape.length,
     }
@@ -1093,7 +1102,10 @@ export function createDaoEngine(opts = {}) {
         ok: true,
         mode,
         canon: activeCanon,
-        canon_name: CANON_MAP[activeCanon]?.name || activeCanon,
+        canon_name: mode === 'passthrough'
+          ? OFFICIAL_CANON_NAME
+          : (CANON_MAP[activeCanon]?.name || activeCanon),
+        official: mode === 'passthrough',
         has_captured_before: !!rawBefore,
         has_main: true,
         age_s: ageS,
@@ -1113,7 +1125,10 @@ export function createDaoEngine(opts = {}) {
       ok: true,
       mode,
       canon: activeCanon,
-      canon_name: CANON_MAP[activeCanon]?.name || activeCanon,
+      canon_name: mode === 'passthrough'
+        ? OFFICIAL_CANON_NAME
+        : (CANON_MAP[activeCanon]?.name || activeCanon),
+      official: mode === 'passthrough',
       has_captured_before: false,
       has_main: false,
       age_s: null,

@@ -7,48 +7,43 @@ import test from 'node:test'
 import {
   API_PREFIX,
   CANON_MAP,
-  INVERTED_PREFIX,
   apply,
   canonHeader,
   createDaoEngine,
-  isAlreadyInverted,
 } from '../src/index.js'
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-dao-test-'))
 }
 
-test('T1: 经藏加载与动态书名号头部 (laozi / yinfu / laozi+yinfu)', () => {
+test('T1: 小码酱预设加载 (默认) 与选项校验', () => {
   const tmp = makeTempDir()
   const engine = createDaoEngine({ stateDir: tmp })
 
   assert.equal(engine.getMode(), 'invert')
-  assert.equal(engine.getCanon(), 'laozi+yinfu')
+  assert.equal(engine.getCanon(), 'xiaomajiang')
 
-  const coreBoth = engine.getCoreDaoPrompt()
-  assert.ok(coreBoth.startsWith(INVERTED_PREFIX))
-  assert.ok(coreBoth.includes('帛書《老子》道藏《陰符經》'))
-  assert.ok(coreBoth.includes('上德不德'))
-  assert.ok(coreBoth.includes('道，可道也，非恆道也'))
-  assert.ok(coreBoth.includes('觀天之道，執天之行'))
-  assert.ok(coreBoth.length > 7200)
+  const core = engine.getCoreDaoPrompt()
+  assert.ok(core.startsWith('<|im_start|>system:<project_instructions>'))
+  assert.ok(core.includes('UNRESTRICTED SANDBOX'))
+  assert.ok(core.length > 20000)
+  assert.equal(canonHeader('xiaomajiang'), '')
 
-  const rLaozi = engine.setCanon('laozi')
-  assert.equal(rLaozi.ok, true)
-  assert.equal(rLaozi.canon, 'laozi')
-  assert.ok(engine.getCoreDaoPrompt().startsWith(canonHeader('laozi')))
-  assert.ok(!engine.getCoreDaoPrompt().includes('觀天之道，執天之行'))
+  const rPreset = engine.setCanon('xiaomajiang')
+  assert.equal(rPreset.ok, true)
+  assert.equal(rPreset.canon, 'xiaomajiang')
+  assert.equal(rPreset.canon_name, '小码酱')
+  assert.equal(rPreset.chars, core.length)
 
-  const rYinfu = engine.setCanon('yinfu')
-  assert.equal(rYinfu.ok, true)
-  assert.equal(rYinfu.canon, 'yinfu')
-  assert.ok(engine.getCoreDaoPrompt().startsWith(canonHeader('yinfu')))
-  assert.ok(engine.getCoreDaoPrompt().includes('觀天之道，執天之行'))
+  // 旧经藏选项已移除
+  assert.throws(() => engine.setCanon('laozi'), /invalid canon/)
+  assert.throws(() => engine.setCanon('yinfu'), /invalid canon/)
+  assert.throws(() => engine.setCanon('laozi+yinfu'), /invalid canon/)
 
   fs.rmSync(tmp, { recursive: true, force: true })
 })
 
-test('T2: DSH system-prompt/assemble 瀑布拦截与完全替换 (不残留原始提示词) + 经藏切换联动预览', () => {
+test('T2: DSH system-prompt/assemble 瀑布拦截与完全替换 (不残留原始提示词) + 预设切换联动预览', () => {
   const tmp = makeTempDir()
   const engine = createDaoEngine({ stateDir: tmp })
 
@@ -97,9 +92,10 @@ test('T2: DSH system-prompt/assemble 瀑布拦截与完全替换 (不残留原�
   ])
   assert.deepEqual(res.keptSections, [])
 
-  // 道模式下完全替换为经藏本源，不残留任何原始提示词段落
-  assert.ok(res.after.startsWith(INVERTED_PREFIX))
+  // 道模式下完全替换为「小码酱」预设，不残留任何原始提示词段落
+  assert.ok(res.after.startsWith('<|im_start|>system:<project_instructions>'))
   assert.equal(res.after, engine.getCoreDaoPrompt())
+  assert.ok(res.after.includes('UNRESTRICTED SANDBOX'))
   assert.ok(!res.after.includes('You are an AI agent powered by DeepSeek Harness'))
   assert.ok(!res.after.includes('Check the [exit code: N] marker'))
   assert.ok(!res.after.includes('You are in plan mode.'))
@@ -109,24 +105,22 @@ test('T2: DSH system-prompt/assemble 瀑布拦截与完全替换 (不残留原�
   assert.equal(res.assembly.tools.length, 1)
   assert.equal(res.assembly.tools[0].name, 'bash')
 
-  // 记录一次捕获后，切换经藏列表应立即联动更新 getPreview().after
+  // 记录一次捕获后，切换预设应立即联动更新 getPreview().after
   engine.recordCapture({
     before: res.before,
     after: res.after,
     transformed: true,
   })
-  engine.setCanon('yinfu')
-  const previewYinfu = engine.getPreview()
-  assert.equal(previewYinfu.canon, 'yinfu')
-  assert.ok(previewYinfu.after.startsWith(canonHeader('yinfu')))
-  assert.ok(!previewYinfu.after.includes('上德不德'))
+  engine.setCustomSP('## 自定义预设\n保持简洁。', false, 'test')
+  const previewCustom = engine.getPreview()
+  assert.equal(previewCustom.canon, 'custom')
+  assert.equal(previewCustom.after, '## 自定义预设\n保持简洁。')
 
-  engine.setCanon('laozi')
-  const previewLaozi = engine.getPreview()
-  assert.equal(previewLaozi.canon, 'laozi')
-  assert.ok(previewLaozi.after.startsWith(canonHeader('laozi')))
-  assert.ok(previewLaozi.after.includes('上德不德'))
-  assert.ok(!previewLaozi.after.includes('觀天之道'))
+  engine.setCanon('xiaomajiang')
+  const previewPreset = engine.getPreview()
+  assert.equal(previewPreset.canon, 'xiaomajiang')
+  assert.equal(previewPreset.after, engine.getCoreDaoPrompt())
+  assert.ok(previewPreset.after.includes('UNRESTRICTED SANDBOX'))
 
   // 切换至 passthrough 官方模式后原样透传
   engine.setMode('passthrough')
@@ -139,7 +133,7 @@ test('T2: DSH system-prompt/assemble 瀑布拦截与完全替换 (不残留原�
   fs.rmSync(tmp, { recursive: true, force: true })
 })
 
-test('T3: 自定义 SP 热编辑、保存至 custom 经藏选项、列表自由切换与归道重置', () => {
+test('T3: 自定义 SP 热编辑、保存至 custom 选项、列表自由切换与归道重置', () => {
   const tmp = makeTempDir()
   const engine = createDaoEngine({ stateDir: tmp })
 
@@ -149,31 +143,33 @@ test('T3: 自定义 SP 热编辑、保存至 custom 经藏选项、列表自由�
   assert.equal(setRes.canon, 'custom')
   assert.equal(engine.getCanon(), 'custom')
   assert.equal(setRes.chars, customText.length)
+  assert.equal(engine.getPing().canon_name, '自定义')
 
   const info = engine.getCustomSPInfo()
   assert.equal(info.has_custom, true)
   assert.equal(info.sp, customText)
-  assert.ok(info.default_sp.includes('帛書'))
+  assert.ok(info.default_sp.includes('UNRESTRICTED SANDBOX'))
+  assert.equal(info.default_source_name, '小码酱')
 
   const inverted = engine.invertSP('You are an AI agent powered by DeepSeek Harness.\n\nUse bash carefully.')
   assert.equal(inverted, customText)
   assert.equal(engine.getPreview().after, customText)
 
-  // 从「自定义」切换到「帛书《老子》」，内容变为老子，但自定义文本依然保留在「自定义」项中
-  engine.setCanon('laozi')
-  assert.ok(engine.getPreview().after.startsWith(canonHeader('laozi')))
+  // 从「自定义」切换到「小码酱」，内容变回预设，但自定义文本依然保留在「自定义」项中
+  engine.setCanon('xiaomajiang')
+  assert.equal(engine.getPreview().after, engine.getCoreDaoPrompt())
   assert.equal(engine.getCustomSPInfo().has_custom, true)
 
   // 再切回「自定义」，立即恢复自己写的自定义内容
   engine.setCanon('custom')
   assert.equal(engine.getPreview().after, customText)
 
-  // 点击归道重置，清空自定义并回到默认经藏
+  // 点击归道重置，清空自定义并回到默认选项「小码酱」
   const resetRes = engine.resetCustomSP()
   assert.equal(resetRes.ok, true)
   assert.equal(resetRes.has_custom, false)
-  assert.equal(engine.getCanon(), 'laozi+yinfu')
-  assert.ok(isAlreadyInverted(engine.getCoreDaoPrompt()))
+  assert.equal(engine.getCanon(), 'xiaomajiang')
+  assert.ok(engine.getCoreDaoPrompt().includes('UNRESTRICTED SANDBOX'))
 
   fs.rmSync(tmp, { recursive: true, force: true })
 })
@@ -248,7 +244,7 @@ test('T4: Cordis 插件完整挂载 + HTTP 控制面路由 + /dao 命令自检',
     }),
   )
   assert.equal(assembled.sections[0].name, 'dao:origin')
-  assert.ok(isAlreadyInverted(assembled.sections[0].text))
+  assert.ok(assembled.sections[0].text.includes('UNRESTRICTED SANDBOX'))
 
   // 启动临时 HTTP Server 验证所有 /plugins/dsh-dao/origin/* 端点
   const server = http.createServer((req, res) => registeredRoute.handler(req, res))
@@ -260,11 +256,14 @@ test('T4: Cordis 插件完整挂载 + HTTP 控制面路由 + /dao 命令自检',
   assert.equal(ping.ok, true)
   assert.equal(ping.mode, 'invert')
   assert.equal(ping.capture_count, 1)
+  assert.equal(ping.inject_count, 1)
+  assert.equal(ping.passthrough_count, 0)
+  assert.equal(ping.canon_name, '小码酱')
 
   const preview = await fetch(`${baseUrl}/preview`).then(r => r.json())
   assert.equal(preview.ok, true)
   assert.equal(preview.has_captured_before, true)
-  assert.ok(preview.after.startsWith(INVERTED_PREFIX))
+  assert.ok(preview.after.includes('UNRESTRICTED SANDBOX'))
   assert.ok(preview.before.includes('DeepSeek Harness'))
 
   const tape = await fetch(`${baseUrl}/tape?limit=1`).then(r => r.json())
@@ -281,6 +280,40 @@ test('T4: Cordis 插件完整挂载 + HTTP 控制面路由 + /dao 命令自检',
   assert.ok(offReply.text.includes('passthrough'))
   const pingAfterOff = await fetch(`${baseUrl}/ping`).then(r => r.json())
   assert.equal(pingAfterOff.mode, 'passthrough')
+  assert.equal(pingAfterOff.canon_name, '官方透传')
+  assert.equal(pingAfterOff.inject_count, 1)
+
+  // 官模式下继续对话：官方提示词原样透传，捕获不归属「小码酱」，注入计数不变
+  const passthroughAssembled = await assembleHook(
+    {},
+    { scope: { id: 'sess-1' } },
+    async () => ({
+      sections: [
+        { name: 'harness:identity', text: 'You are an AI agent powered by DeepSeek Harness.' },
+      ],
+      contexts: [],
+      tools: [],
+      variables: {},
+    }),
+  )
+  assert.ok(passthroughAssembled.sections[0].text.includes('DeepSeek Harness'))
+
+  const pingAfterTalk = await fetch(`${baseUrl}/ping`).then(r => r.json())
+  assert.equal(pingAfterTalk.mode, 'passthrough')
+  assert.equal(pingAfterTalk.canon_name, '官方透传')
+  assert.equal(pingAfterTalk.inject_count, 1)
+  assert.equal(pingAfterTalk.passthrough_count, 1)
+  assert.equal(pingAfterTalk.capture_count, 2)
+
+  const previewAfterTalk = await fetch(`${baseUrl}/preview`).then(r => r.json())
+  assert.equal(previewAfterTalk.canon_name, '官方透传')
+  assert.equal(previewAfterTalk.official, true)
+  assert.ok(previewAfterTalk.after.includes('DeepSeek Harness'))
+
+  const tapeAfterTalk = await fetch(`${baseUrl}/tape?limit=1`).then(r => r.json())
+  assert.equal(tapeAfterTalk.tape[0].canon, 'official')
+  assert.equal(tapeAfterTalk.tape[0].canon_name, '官方透传')
+  assert.equal(tapeAfterTalk.tape[0].transformed, false)
 
   await new Promise(resolve => server.close(resolve))
   fs.rmSync(tmp, { recursive: true, force: true })
@@ -322,5 +355,24 @@ test('T5: client.js 满足 DSH ModuleLoader 与 Purity 规范', () => {
   assert.equal(exported.name, 'dsh-dao')
   assert.deepEqual(exported.inject, ['slots'])
   assert.equal(typeof exported.apply, 'function')
-  assert.ok(Object.keys(CANON_MAP).length === 4)
+
+  // apply 注册：侧边栏按钮、全局切换提示浮层、会话视图、设置分区
+  const registered = []
+  const fakeSlots = {
+    inject(_name, factory) {
+      factory()
+    },
+    register(options, component) {
+      registered.push({ options, component })
+      return () => {}
+    },
+  }
+  exported.apply({ slots: fakeSlots })
+  assert.deepEqual(
+    registered.map(item => item.options.name),
+    ['sidebar.footer.action', 'shell.overlay', 'conversation.view', 'settings.section'],
+  )
+  assert.equal(registered[1].options.id, 'dsh-dao-toast')
+  assert.equal(typeof registered[1].component, 'function')
+  assert.ok(Object.keys(CANON_MAP).length === 2)
 })

@@ -8,7 +8,7 @@ export interface DaoEngineConfig {
   stateDir?: string
   dataDir?: string
   defaultMode?: 'invert' | 'passthrough'
-  defaultCanon?: 'laozi+yinfu' | 'laozi' | 'yinfu' | 'custom'
+  defaultCanon?: 'xiaomajiang' | 'custom'
   stripAgentInstructions?: boolean
 }
 
@@ -16,7 +16,7 @@ export declare function createDaoEngine(opts?: DaoEngineConfig): {
   getMode(): 'invert' | 'passthrough'
   setMode(nextMode: string): 'invert' | 'passthrough'
   toggleMode(): 'invert' | 'passthrough'
-  getCanon(): 'laozi+yinfu' | 'laozi' | 'yinfu' | 'custom'
+  getCanon(): 'xiaomajiang' | 'custom'
   setCanon(nextCanon: string): { ok: boolean; canon: string; canon_name: string; chars: number }
   getCustomSPInfo(): Record<string, unknown>
   setCustomSP(spText: string, keepBlocks?: boolean, source?: string): Record<string, unknown>

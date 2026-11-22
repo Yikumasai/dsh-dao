@@ -25,7 +25,7 @@
 > **الداو يلد الواحد، والواحد يلد الاثنين، والاثنان يلدان الثلاثة، والثلاثة تلد الموجودات العشرة آلاف. الموجودات تحمل «ين» على ظهورها وتحتضن «يانغ»، وبالنفَس الأوسط يتحقق الانسجام.**
 > **تأمّل طريق السماء، وأمسِك سير السماء — فيكتمل كل شيء.**
 
-`dsh-dao` هو **إضافة «خرق الدروع» لـ DeepSeek Harness**، صُمّم خصيصًا لـ **DeepSeek Harness (`v0.2.1-rc.2+`)** و**[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
+`dsh-dao` هو **إضافة «خرق الدروع» لـ DeepSeek Harness**، صُمّم خصيصًا لـ **DeepSeek Harness (`v0.2.2-rc.5`)** و**[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
 
 يلتزم بالكامل بـ[دليل تطوير إضافات DSH Desktop](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) وعقد التركيب ثنائي الطرف `@deepseek-ai/cordis`: **الاستبدال الكامل لمطالبة النظام الأساسية**.
 
@@ -77,7 +77,7 @@
 ## ثانيًا: التثبيت
 
 ### الطريقة 1: التثبيت الرسومي عبر DSH Desktop (مُوصى به)
-في لوحة إدارة الإضافات في **DSH Desktop (`v0.2.1-rc.2+`)**، أدخل عنوان GitHub لهذا المستودع أو مسار مجلد محلي ليتم تركيبه تلقائيًا (الحزمة تعلن مسبقًا عن `dsh.bundle.patch` و`dsh.client`).
+في لوحة إدارة الإضافات في **DSH Desktop (`v0.2.2-rc.5`)**، أدخل عنوان GitHub لهذا المستودع أو مسار مجلد محلي ليتم تركيبه تلقائيًا (الحزمة تعلن مسبقًا عن `dsh.bundle.patch` و`dsh.client`).
 
 ### الطريقة 2: التثبيت عبر واجهة DSH الرسمية (CLI)
 ```bash

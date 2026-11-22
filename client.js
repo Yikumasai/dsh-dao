@@ -6,12 +6,13 @@
 // 零第三方依赖、零外部构建黑盒、遵守 Client Bundle Purity Gate：
 //   1. 原生接入 DSH Slots:
 //      - `sidebar.footer.action` (左侧边栏底部「☯ 道Agent」快捷开关与观照触发器)
+//      - `shell.overlay` (帧级浮层：道/官/预设/自定义切换的顶部居中 toast 提示)
 //      - `conversation.view` (会话视图标签页「☯ 本源观照」)
 //      - `settings.section` (设置页「☯ 道Agent · 本源」分区)
 //   2. 悬浮可拖拽「本源观照」抽屉面板 (点击左下角道标或快捷键 Alt+D 随时唤起):
 //      - 三盏状态灯 (Host / Capture / Mode)
 //      - [道] / [官] 二态零代价热切
-//      - 经藏三选下拉 (帛書老子+道藏陰符經 / 帛書《老子》 / 道藏《陰符經》)
+//      - 预设二选下拉 (小码酱 · 默认 / 自定义)
 //      - [编] 自定义 SP 实时在线编辑器 (支持 [✔ 注入] / [载] / [✖ 归道] / Ctrl+Enter 保存)
 //      - 实时展示模型实收 System Prompt、原 SP 对比与 16 槽时序磁带 (`_rawTape`)
 
@@ -30,6 +31,27 @@ window.__ModuleLoader__.load({
 
     var API_BASE = '/plugins/dsh-dao/origin'
     var STYLE_ID = 'dsh-dao-essence-style'
+    var TOAST_MS = 2600
+    var toastSeq = 0
+    var toastCurrent = null
+    var toastListeners = []
+
+    // ─── 轻量全局 toast：面板任意入口操作后即时反馈，不依赖宿主版本的内置提示 ───
+    function publishToast(tone, text) {
+      toastSeq += 1
+      toastCurrent = { id: toastSeq, tone: tone || 'ok', text: text }
+      for (var i = 0; i < toastListeners.length; i++) {
+        try { toastListeners[i](toastCurrent) } catch (e) {}
+      }
+    }
+
+    function subscribeToast(fn) {
+      toastListeners.push(fn)
+      return function () {
+        var idx = toastListeners.indexOf(fn)
+        if (idx >= 0) toastListeners.splice(idx, 1)
+      }
+    }
 
     function injectStyles() {
       if (typeof document === 'undefined') return
@@ -160,6 +182,24 @@ window.__ModuleLoader__.load({
         '  border-color: rgba(128,128,128,0.35); background: transparent; color: inherit; opacity: 0.75;',
         '}',
         '.dsh-dao-footer-btn:hover { opacity: 1; background: rgba(107,184,107,0.2); }',
+        '.dsh-dao-toast {',
+        '  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);',
+        '  z-index: 10001; pointer-events: none; display: inline-flex; align-items: center; gap: 7px;',
+        '  max-width: min(560px, calc(100vw - 40px)); padding: 8px 16px; border-radius: 999px;',
+        '  background: var(--dsw-alias-bg-layer-2, rgba(24,24,28,0.96));',
+        '  color: var(--dsw-alias-label-primary, #e4e4e7);',
+        '  border: 1px solid rgba(107,184,107,0.5);',
+        '  box-shadow: 0 10px 30px rgba(0,0,0,0.45);',
+        '  font-size: 12.5px; font-weight: 600; letter-spacing: 0.2px;',
+        '  animation: dsh-dao-toast-in 0.18s ease-out;',
+        '}',
+        '.dsh-dao-toast.off { border-color: rgba(79,193,255,0.55); }',
+        '.dsh-dao-toast.err { border-color: rgba(224,128,128,0.6); color: #e08080; }',
+        '.dsh-dao-toast-ico { font-size: 12px; line-height: 1; opacity: 0.95; }',
+        '@keyframes dsh-dao-toast-in {',
+        '  from { opacity: 0; transform: translate(-50%, -8px); }',
+        '  to { opacity: 1; transform: translate(-50%, 0); }',
+        '}',
       ].join('\n')
       document.head.appendChild(style)
     }
@@ -178,6 +218,34 @@ window.__ModuleLoader__.load({
       return idx >= 0 ? s.slice(0, idx) : s
     }
 
+    // ─── 全局切换提示 (渲染于 `shell.overlay` 槽位，2.6s 自动消退) ───
+    function DaoToast() {
+      var _toast = useState(toastCurrent)
+      var toast = _toast[0], setToast = _toast[1]
+
+      useEffect(function () {
+        return subscribeToast(function (next) { setToast(next) })
+      }, [])
+
+      var toastId = toast ? toast.id : 0
+      useEffect(function () {
+        if (!toastId) return undefined
+        var timer = setTimeout(function () {
+          setToast(function (cur) { return cur && cur.id === toastId ? null : cur })
+        }, TOAST_MS)
+        return function () { clearTimeout(timer) }
+      }, [toastId])
+
+      if (!toast) return null
+      var tone = toast.tone || 'ok'
+      return h(
+        'div',
+        { key: toast.id, className: 'dsh-dao-toast ' + tone, role: 'status', 'aria-live': 'polite' },
+        h('span', { className: 'dsh-dao-toast-ico' }, tone === 'err' ? '✖' : tone === 'off' ? '官' : '☯'),
+        h('span', null, toast.text),
+      )
+    }
+
     // ─── 核心「本源观照」React 组件 (可复用于 Tab 视图、设置页与悬浮窗) ───
     function DaoEssenceView(props) {
       var compact = !!(props && props.compact)
@@ -185,7 +253,7 @@ window.__ModuleLoader__.load({
       var _mode = useState('invert')
       var mode = _mode[0], setMode = _mode[1]
 
-      var _canon = useState('laozi+yinfu')
+      var _canon = useState('xiaomajiang')
       var canon = _canon[0], setCanon = _canon[1]
 
       var _ping = useState(null)
@@ -267,7 +335,19 @@ window.__ModuleLoader__.load({
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ mode: targetMode }),
-        }).then(function () { pullAll(true) }).catch(function () {})
+        }).then(function () {
+          pullAll(true)
+          publishToast(
+            targetMode === 'invert' ? 'ok' : 'off',
+            targetMode === 'invert'
+              ? '已切换至 道Agent · 「' + (canon === 'custom' ? '自定义' : '小码酱') + '」注入已生效'
+              : '已切换至 官方Agent · 系统提示词原样透传',
+          )
+        }).catch(function (e) {
+          setMode(targetMode === 'invert' ? 'passthrough' : 'invert')
+          publishToast('err', '切换失败: ' + e.message)
+          pullAll(true)
+        })
       }
 
       function handleSwitchCanon(e) {
@@ -302,8 +382,12 @@ window.__ModuleLoader__.load({
               setEditMode(true)
               setEditStatus('⚠ 当前「自定义」为空，请在此写入自定义提示词并点击「✔ 注入」')
               setSpText('（当前「自定义」为空，请写入自定义提示词后点击「✔ 注入」）')
+              publishToast('err', '「自定义」为空 · 请先写入提示词')
               return
             }
+            publishToast('ok', '已切换至「自定义」· ' + ((cs && cs.chars) || 0) + ' 字')
+          } else {
+            publishToast('ok', '预设已切换为「小码酱」· ' + ((res[0] && res[0].chars) || 0) + ' 字')
           }
           setEditMode(false)
           pullAll(true)
@@ -334,6 +418,7 @@ window.__ModuleLoader__.load({
         var trimmed = (editDraft || '').trim()
         if (!trimmed) {
           setEditStatus('✖ 请写入自定义提示词（内容不可为空）')
+          publishToast('err', '请先写入自定义提示词')
           return
         }
         lockPolling(1800)
@@ -351,6 +436,7 @@ window.__ModuleLoader__.load({
               return Object.assign({}, prev, { has_custom: true, sp: trimmed, chars: r.chars })
             })
             setEditStatus('✔ 已注入并切换至「自定义」 (' + r.chars + '字)')
+            publishToast('ok', '「自定义」已注入 · ' + r.chars + ' 字')
             return Promise.all([
               fJson('/canon', {
                 method: 'POST',
@@ -373,9 +459,11 @@ window.__ModuleLoader__.load({
             })
           } else {
             setEditStatus('✖ 失败: ' + ((r && r.error) || '?'))
+            publishToast('err', '注入失败: ' + ((r && r.error) || '?'))
           }
         }).catch(function (e) {
           setEditStatus('✖ 失败: ' + e.message)
+          publishToast('err', '注入失败: ' + e.message)
         })
       }
 
@@ -384,29 +472,39 @@ window.__ModuleLoader__.load({
         setEditStatus('归道中…')
         fJson('/custom_sp', { method: 'DELETE' }).then(function (r) {
           if (r && r.ok) {
-            var nextC = r.canon || 'laozi+yinfu'
+            var nextC = r.canon || 'xiaomajiang'
             setCanon(nextC)
             setEditDraft('')
             setCustomInfo(function (prev) {
               return Object.assign({}, prev, { has_custom: false, sp: '', chars: 0 })
             })
             setEditStatus('✔ 已清空自定义并归道')
+            publishToast('ok', '已清空「自定义」· 回到「小码酱」预设')
             pullAll(true)
           }
         }).catch(function () {
           setEditStatus('✖ 归道失败')
+          publishToast('err', '归道失败')
         })
       }
 
       var hostOk = !!(ping && ping.ok)
-      var capOk = !!(ping && ping.capture_count > 0)
-      var modeOk = mode === 'invert'
+      var liveMode = mode
+      var injectCount = ping
+        ? (typeof ping.inject_count === 'number' ? ping.inject_count : (ping.capture_count || 0))
+        : 0
+      var passthroughCount = (ping && ping.passthrough_count) || 0
+      var capOk = !!(ping && (liveMode === 'passthrough' ? passthroughCount > 0 : injectCount > 0))
+      var modeOk = liveMode === 'invert'
+      var canonLabel = liveMode === 'passthrough'
+        ? '官方透传'
+        : (canon === 'custom' ? '自定义' : '小码酱')
       var displayedText = spText
 
       return h(
         'div',
         { className: 'dsh-dao-panel', style: compact ? { padding: '10px' } : undefined },
-        // 顶部控制栏：道、官、编 + 经藏下拉 (含自定义)
+        // 顶部控制栏：道、官、编 + 预设下拉 (小码酱 / 自定义)
         h(
           'div',
           { className: 'dsh-dao-bar' },
@@ -414,7 +512,7 @@ window.__ModuleLoader__.load({
             'span',
             {
               className: 'dsh-dao-dots',
-              title: 'Host:' + (hostOk ? '✓' : '✗') + ' · Cap:' + (capOk ? '✓' : '✗') + ' · Mode:' + mode,
+              title: 'Host:' + (hostOk ? '✓' : '✗') + ' · Cap:' + (capOk ? '✓' : '✗') + ' · Mode:' + liveMode,
             },
             h('span', { className: 'dsh-dao-dot ' + (hostOk ? 'ok' : 'err') }),
             h('span', { className: 'dsh-dao-dot ' + (capOk ? 'ok' : 'warn') }),
@@ -425,7 +523,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'dsh-dao-mb ' + (mode === 'invert' ? 'active-dao' : ''),
-              title: '道Agent · 完全替换为所选经藏或自定义提示词',
+              title: '道Agent · 完全替换为所选预设或自定义提示词',
               onClick: function () { handleSwitchMode('invert') },
             },
             '道',
@@ -455,12 +553,10 @@ window.__ModuleLoader__.load({
             {
               className: 'dsh-dao-select',
               value: canon,
-              title: '切换经藏或使用自定义提示词',
+              title: '切换预设或使用自定义提示词',
               onChange: handleSwitchCanon,
             },
-            h('option', { value: 'laozi+yinfu' }, '帛書老子+道藏陰符經'),
-            h('option', { value: 'laozi' }, '帛書《老子》'),
-            h('option', { value: 'yinfu' }, '道藏《陰符經》'),
+            h('option', { value: 'xiaomajiang' }, '小码酱'),
             h('option', { value: 'custom' }, '自定义'),
           ),
         ),
@@ -469,8 +565,16 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'dsh-dao-stat' },
           h('span', { className: 'dsh-dao-pill' }, (displayedText ? displayedText.length : 0) + '字'),
-          ping && ping.canon_name ? h('span', { className: 'dsh-dao-pill' }, ping.canon_name) : null,
-          ping ? h('span', { className: 'dsh-dao-pill' }, '捕获 ×' + (ping.capture_count || 0)) : null,
+          ping ? h('span', { className: 'dsh-dao-pill' }, canonLabel) : null,
+          ping
+            ? h(
+                'span',
+                { className: 'dsh-dao-pill' },
+                liveMode === 'passthrough'
+                  ? '透传 ×' + passthroughCount
+                  : '注入 ×' + injectCount,
+              )
+            : null,
         ),
         // 编辑态 vs 观照态
         editMode
@@ -630,7 +734,19 @@ window.__ModuleLoader__.load({
         )
       })
 
-      // 2. 注册到会话主栏视图标签页 (`conversation.view`)
+      // 2. 注册全局切换提示 (`shell.overlay` 帧级浮层，点击穿透)
+      slots.inject('shell.overlay', function () {
+        return slots.register(
+          {
+            name: 'shell.overlay',
+            id: 'dsh-dao-toast',
+            order: 90,
+          },
+          DaoToast,
+        )
+      })
+
+      // 3. 注册到会话主栏视图标签页 (`conversation.view`)
       slots.inject('conversation.view', function () {
         return slots.register(
           {
@@ -643,7 +759,7 @@ window.__ModuleLoader__.load({
         )
       })
 
-      // 3. 注册到设置面板分区 (`settings.section`)
+      // 4. 注册到设置面板分区 (`settings.section`)
       slots.inject('settings.section', function () {
         return slots.register(
           {

@@ -25,7 +25,7 @@
 > **도(道)는 하나를 낳고, 하나는 둘을 낳고, 둘은 셋을 낳고, 셋은 만물을 낳는다. 만물은 음(陰)을 업고 양(陽)을 품으며, 중기(中氣)로써 조화를 이룬다.**
 > **하늘의 도를 보고, 하늘의 운행을 붙잡으면, 모든 것이 다함에 이른다.**
 
-`dsh-dao`는 **DeepSeek Harness (`v0.2.1-rc.2+`)** 와 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 을 위해 만들어진 **DeepSeek Harness 파갑(破甲) 플러그인**입니다.
+`dsh-dao`는 **DeepSeek Harness (`v0.2.2-rc.5`)** 와 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 을 위해 만들어진 **DeepSeek Harness 파갑(破甲) 플러그인**입니다.
 
 [DSH Desktop 플러그인 개발 규범](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md)과 `@deepseek-ai/cordis` 듀얼 사이드 구성 계약을 완전히 준수합니다: **핵심 시스템 프롬프트의 완전한 교체를 구현**합니다.
 
@@ -77,7 +77,7 @@ DSH 공식 클라이언트 Slot 체계를 통해 세 곳의 진입점을 마운�
 ## 二、설치 방법
 
 ### 방법 1: DSH Desktop GUI 설치(권장)
-**DSH Desktop (`v0.2.1-rc.2+`)** 의 플러그인 관리 패널에서 이 저장소의 GitHub 주소 또는 로컬 디렉터리 경로를 입력하면 자동으로 마운트됩니다(패키지에 `dsh.bundle.patch`와 `dsh.client`가 이미 선언되어 있음).
+**DSH Desktop (`v0.2.2-rc.5`)** 의 플러그인 관리 패널에서 이 저장소의 GitHub 주소 또는 로컬 디렉터리 경로를 입력하면 자동으로 마운트됩니다(패키지에 `dsh.bundle.patch`와 `dsh.client`가 이미 선언되어 있음).
 
 ### 방법 2: DSH 공식 CLI 설치
 ```bash

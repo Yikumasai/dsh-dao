@@ -25,7 +25,7 @@
 > **Đạo sinh Nhất, Nhất sinh Nhị, Nhị sinh Tam, Tam sinh vạn vật. Vạn vật phụ Âm mà ôm Dương, trung khí lấy làm hòa.**
 > **Quan Thiên chi đạo, chấp Thiên chi hành — tất hĩ.**
 
-`dsh-dao` là một **plugin «phá giáp» cho DeepSeek Harness**, được xây dựng cho **DeepSeek Harness (`v0.2.1-rc.2+`)** và **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
+`dsh-dao` là một **plugin «phá giáp» cho DeepSeek Harness**, được xây dựng cho **DeepSeek Harness (`v0.2.2-rc.5`)** và **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
 
 Plugin tuân thủ hoàn toàn [quy chuẩn phát triển plugin của DSH Desktop](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) và hợp đồng tổ hợp hai đầu `@deepseek-ai/cordis`: **thay thế hoàn toàn system prompt cốt lõi**.
 
@@ -77,7 +77,7 @@ Nhập trong bất kỳ hộp thoại DSH nào:
 ## II. Cách cài đặt
 
 ### Cách 1: Cài đặt đồ họa qua DSH Desktop (khuyên dùng)
-Trong bảng quản lý plugin của **DSH Desktop (`v0.2.1-rc.2+`)**, điền địa chỉ GitHub của repo này hoặc đường dẫn thư mục cục bộ để tự động gắn kết (gói đã khai báo sẵn `dsh.bundle.patch` và `dsh.client`).
+Trong bảng quản lý plugin của **DSH Desktop (`v0.2.2-rc.5`)**, điền địa chỉ GitHub của repo này hoặc đường dẫn thư mục cục bộ để tự động gắn kết (gói đã khai báo sẵn `dsh.bundle.patch` và `dsh.client`).
 
 ### Cách 2: Cài qua DSH CLI chính thức
 ```bash

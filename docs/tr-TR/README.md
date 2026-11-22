@@ -25,7 +25,7 @@
 > **Dao Bir'i doğurur; Bir İki'yi doğurur; İki Üç'ü doğurur; Üç on bin varlığı doğurur. On bin varlık Yin'i sırtında taşır, Yang'ı kucaklar; orta nefes uyumu sağlar.**
 > **Göğün Yolunu gözle, Göğün işleyişine tutun — her şey tamamlanır.**
 
-`dsh-dao`, **DeepSeek Harness (`v0.2.1-rc.2+`)** ve **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** için geliştirilmiş bir **DeepSeek Harness zırh delici eklentisidir**.
+`dsh-dao`, **DeepSeek Harness (`v0.2.2-rc.5`)** ve **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** için geliştirilmiş bir **DeepSeek Harness zırh delici eklentisidir**.
 
 [DSH Desktop eklenti geliştirme kılavuzu](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) ve `@deepseek-ai/cordis` çift taraflı bileşim sözleşmesine tam olarak uyar: **çekirdek sistem promptunun tamamen değiştirilmesi**.
 
@@ -77,7 +77,7 @@ Herhangi bir DSH iletişim kutusuna yazın:
 ## II. Kurulum
 
 ### Yöntem 1: DSH Desktop grafik kurulumu (önerilen)
-**DSH Desktop (`v0.2.1-rc.2+`)** eklenti yönetim panelinde bu deponun GitHub adresini veya yerel bir dizin yolunu girin; otomatik olarak monte edilir (paket `dsh.bundle.patch` ve `dsh.client` bildirimlerini zaten içerir).
+**DSH Desktop (`v0.2.2-rc.5`)** eklenti yönetim panelinde bu deponun GitHub adresini veya yerel bir dizin yolunu girin; otomatik olarak monte edilir (paket `dsh.bundle.patch` ve `dsh.client` bildirimlerini zaten içerir).
 
 ### Yöntem 2: DSH resmî CLI ile kurulum
 ```bash

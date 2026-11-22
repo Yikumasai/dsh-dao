@@ -25,7 +25,7 @@
 > **道生一，一生二，二生三，三生萬物。萬物負陰而抱陽，中氣以為和。**
 > **觀天之道，執天之行，盡矣。**
 
-`dsh-dao` 是專為 **DeepSeek Harness (`v0.2.1-rc.2+`)** 與 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 打造的**DeepSeek Harness 破甲插件**。
+`dsh-dao` 是專為 **DeepSeek Harness (`v0.2.2-rc.5`)** 與 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 打造的**DeepSeek Harness 破甲插件**。
 
 完全遵循 [DSH Desktop 插件開發規範](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) 與 `@deepseek-ai/cordis` 雙端組合契約：**實現核心提示詞替換**。
 
@@ -77,7 +77,7 @@
 ## 二、安裝方式
 
 ### 方式 1：DSH Desktop 圖形化安裝（推薦）
-在 **DSH Desktop (`v0.2.1-rc.2+`)** 的插件管理面板中，填入本倉庫 GitHub 地址或本地目錄路徑即可自動掛載（包內已聲明 `dsh.bundle.patch` 與 `dsh.client`）。
+在 **DSH Desktop (`v0.2.2-rc.5`)** 的插件管理面板中，填入本倉庫 GitHub 地址或本地目錄路徑即可自動掛載（包內已聲明 `dsh.bundle.patch` 與 `dsh.client`）。
 
 ### 方式 2：DSH 官方 CLI 安裝
 ```bash

@@ -25,7 +25,7 @@
 > **Das Dao erzeugt Eins; Eins erzeugt Zwei; Zwei erzeugt Drei; Drei erzeugt die zehntausend Dinge. Die zehntausend Dinge tragen Yin auf dem Rücken und umarmen Yang, und durch das mittlere Qi entsteht Harmonie.**
 > **Betrachte den Lauf des Himmels, halte fest am Wirken des Himmels – damit ist alles vollendet.**
 
-`dsh-dao` ist ein **Panzerknacker-Plugin für DeepSeek Harness**, gebaut für **DeepSeek Harness (`v0.2.1-rc.2+`)** und **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
+`dsh-dao` ist ein **Panzerknacker-Plugin für DeepSeek Harness**, gebaut für **DeepSeek Harness (`v0.2.2-rc.5`)** und **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
 
 Es folgt vollständig der [DSH Desktop Plugin-Entwicklungsrichtlinie](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) und dem `@deepseek-ai/cordis` Dual-Side-Kompositionsvertrag: **vollständiger Austausch des Kern-Systemprompts**.
 
@@ -77,7 +77,7 @@ In einem beliebigen DSH-Dialog eingeben:
 ## II. Installation
 
 ### Weg 1: GUI-Installation über DSH Desktop (empfohlen)
-Im Plugin-Verwaltungspanel von **DSH Desktop (`v0.2.1-rc.2+`)** die GitHub-Adresse dieses Repositorys oder einen lokalen Verzeichnispfad eintragen — das Plugin wird automatisch eingehängt (im Paket sind `dsh.bundle.patch` und `dsh.client` bereits deklariert).
+Im Plugin-Verwaltungspanel von **DSH Desktop (`v0.2.2-rc.5`)** die GitHub-Adresse dieses Repositorys oder einen lokalen Verzeichnispfad eintragen — das Plugin wird automatisch eingehängt (im Paket sind `dsh.bundle.patch` und `dsh.client` bereits deklariert).
 
 ### Weg 2: Offizielles DSH-CLI
 ```bash

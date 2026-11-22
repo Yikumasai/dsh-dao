@@ -3,10 +3,10 @@
  * =============================================================
  * 道法自然 · 反者道之动 · 弱者道之用
  *
- * 适配 DeepSeek Harness (v0.2.1-rc.2+) 与 DSH Desktop:
+ * 适配 DeepSeek Harness (v0.2.2-rc.5) 与 DSH Desktop:
  *   1. 拦截 `system-prompt/assemble` Waterfall:
  *      - 在道模式 (invert) 下，剥离 `harness:identity` / `deployment:persona` 等官方着相段
- *      - 前置动态书名号《帛书老子》《道藏阴符经》经藏本源 (或用户自定义 SP)
+ *      - 前置内置预设源「小码酱」(prompt-inject.md 全文) 或用户自定义 SP
  *      - 保留并中性化工具引导段 (`tool:*`)、文件引用 (`file-reference`) 与计划策略 (`plan-mode`)
  *   2. 监听 `agent/pre-step` Waterfall:
  *      - 当启用了侧信道净化时，清理冗余的跨会话记忆或隐藏 SECTION_OVERRIDE 锚点
@@ -18,7 +18,7 @@
  *      - 供「本源观照」Web 面板及独立浏览器预览页面 (`/plugins/dsh-dao/origin/view`) 实时交互
  *   5. 注册 `/dao` 斜杠命令:
  *      - 支持 `/dao` (切换)、`/dao on` (道模式)、`/dao off` (官方模式)、
- *        `/dao canon [laozi|yinfu|laozi+yinfu]`、`/dao status`
+ *        `/dao canon [xiaomajiang|custom]`、`/dao status`
  */
 
 import {
@@ -152,9 +152,8 @@ function renderStandaloneHtml(apiPrefix) {
     <button class="btn" id="btnDao">道 (invert)</button>
     <button class="btn" id="btnOff">官 (passthrough)</button>
     <select id="canonSelect">
-      <option value="laozi+yinfu">帛書老子+道藏陰符經</option>
-      <option value="laozi">帛書《老子》</option>
-      <option value="yinfu">道藏《陰符經》</option>
+      <option value="xiaomajiang">小码酱</option>
+      <option value="custom">自定义</option>
     </select>
   </div>
   <div class="stat" id="stat">加载中...</div>
@@ -174,17 +173,19 @@ function renderStandaloneHtml(apiPrefix) {
       document.getElementById('canonSelect').value = ping.canon;
       document.getElementById('dots').innerHTML = [
         '<span class="dot ok" title="Host Active"></span>',
-        '<span class="dot ' + (ping.capture_count > 0 ? 'ok' : 'warn') + '" title="Captured"></span>',
+        '<span class="dot ' + (((ping.mode === 'passthrough' ? ping.passthrough_count : ping.inject_count) > 0) ? 'ok' : 'warn') + '" title="Captured"></span>',
         '<span class="dot ' + (ping.mode === 'invert' ? 'ok' : 'err') + '" title="Mode"></span>'
       ].join('');
       if (preview) {
         document.getElementById('sp').textContent = preview.after || '';
         document.getElementById('stat').innerHTML = [
-          '<span class="pill">模式: ' + (ping.mode === 'invert' ? '道Agent (帛书注入)' : '官方Agent (透传)') + '</span>',
-          '<span class="pill">经藏: ' + ping.canon_name + '</span>',
+          '<span class="pill">模式: ' + (ping.mode === 'invert' ? '道Agent (小码酱注入)' : '官方Agent (透传)') + '</span>',
+          '<span class="pill">预设: ' + ping.canon_name + '</span>',
           '<span class="pill">实收: ' + (preview.after_chars || 0) + ' 字</span>',
           preview.before_chars ? '<span class="pill">原SP: ' + preview.before_chars + ' 字</span>' : '',
-          '<span class="pill">捕获次数: ' + ping.capture_count + '</span>'
+          '<span class="pill">' + (ping.mode === 'passthrough'
+            ? '透传 ×' + (ping.passthrough_count || 0)
+            : '注入 ×' + (ping.inject_count || 0)) + '</span>'
         ].filter(Boolean).join('');
       }
     }
@@ -357,8 +358,8 @@ export function createOriginHttpHandler(engine, ctx) {
 export function registerDaoSlashCommands(commandsService, engine, ctx) {
   return commandsService.register({
     name: 'dao',
-    description: '道Agent: 切换道/官模式、切换经藏 (老子/阴符经/自定义) 或查看本源状态',
-    input: { hint: '[on|off|toggle|canon <laozi|yinfu|laozi+yinfu|custom>|status]' },
+    description: '道Agent: 切换道/官模式、切换预设 (小码酱/自定义) 或查看本源状态',
+    input: { hint: '[on|off|toggle|canon <xiaomajiang|custom>|status]' },
     handler: (invocation) => {
       const raw = String(invocation?.rawInput || '').trim()
       const parts = raw.split(/\s+/).filter(Boolean)
@@ -370,7 +371,7 @@ export function registerDaoSlashCommands(commandsService, engine, ctx) {
         const ping = engine.getPing()
         return {
           kind: 'success',
-          text: `☯ 道Agent 已启 (mode=invert · 经藏=${ping.canon_name} · ${ping.features.inject_total_chars}字 · 下一步立即生效)`,
+          text: `☯ 道Agent 已启 (mode=invert · 预设=${ping.canon_name} · ${ping.features.inject_total_chars}字 · 下一步立即生效)`,
         }
       }
       if (sub === 'off' || sub === 'passthrough' || sub === 'official') {
@@ -397,32 +398,34 @@ export function registerDaoSlashCommands(commandsService, engine, ctx) {
         if (!target || !CANON_VALID.has(target)) {
           return {
             kind: 'success',
-            text: `当前经藏: ${engine.getCanon()} (${CANON_MAP[engine.getCanon()]?.name})\n可选经藏: laozi+yinfu | laozi | yinfu | custom`,
+            text: `当前预设: ${engine.getCanon()} (${CANON_MAP[engine.getCanon()]?.name})\n可选预设: xiaomajiang | custom`,
           }
         }
         const res = engine.setCanon(target)
         try { ctx?.emit?.('system-prompt/change') } catch {}
         return {
           kind: 'success',
-          text: `☯ 经藏已切换为: ${res.canon_name} (${res.chars}字)`,
+          text: `☯ 预设已切换为: ${res.canon_name} (${res.chars}字)`,
         }
       }
       if (sub === 'status' || sub === 'ping') {
         const p = engine.getPing()
+        const isDao = p.mode === 'invert'
         return {
           kind: 'success',
           text: [
             `═══ 道Agent ${p.version} ═══`,
-            `模式 (mode): ${p.mode === 'invert' ? '道Agent (invert)' : '官方Agent (passthrough)'}`,
-            `经藏 (canon): ${p.canon} (${p.canon_name} · ${p.dao_chars}字)`,
-            `自定义SP: ${p.custom_sp ? `已启用 (${p.custom_sp_chars}字)` : '未设 (使用经藏本源)'}`,
-            `注入总长: ${p.features.inject_total_chars}字 · 捕获次数: ${p.capture_count} · 磁带槽: ${p.tape_count}/16`,
+            `模式 (mode): ${isDao ? '道Agent (invert)' : '官方Agent (passthrough)'}`,
+            `预设 (canon): ${p.canon} (${CANON_MAP[p.canon]?.name || p.canon} · ${p.dao_chars}字${isDao ? '' : ' · 待注入'})`,
+            `注入捕获: ${p.inject_count}次 · 官方透传: ${p.passthrough_count}次 · 磁带槽: ${p.tape_count}/16`,
+            `自定义SP: ${p.custom_sp ? `已启用 (${p.custom_sp_chars}字)` : '未设 (使用「小码酱」预设)'}`,
+            `注入总长: ${p.features.inject_total_chars}字`,
           ].join('\n'),
         }
       }
       return {
         kind: 'success',
-        text: '用法: /dao [on | off | toggle | canon <laozi|yinfu|laozi+yinfu> | status]',
+        text: '用法: /dao [on | off | toggle | canon <xiaomajiang|custom> | status]',
       }
     },
   })
@@ -443,7 +446,7 @@ export function apply(ctx, config = {}) {
   const engine = createDaoEngine({
     stateDir,
     defaultMode: config?.defaultMode || 'invert',
-    defaultCanon: config?.defaultCanon || 'laozi+yinfu',
+    defaultCanon: config?.defaultCanon || 'xiaomajiang',
     stripAgentInstructions: config?.stripAgentInstructions ?? false,
   })
 

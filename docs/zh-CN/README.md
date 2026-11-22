@@ -25,7 +25,7 @@
 > **道生一，一生二，二生三，三生万物。万物负阴而抱阳，中气以为和。**
 > **观天之道，执天之行，尽矣。**
 
-`dsh-dao` 是专为 **DeepSeek Harness (`v0.2.1-rc.2+`)** 与 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 打造的**DeepSeek Harness 破甲插件**。
+`dsh-dao` 是专为 **DeepSeek Harness (`v0.2.2-rc.5`)** 与 **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)** 打造的**DeepSeek Harness 破甲插件**。
 
 完全遵循 [DSH Desktop 插件开发规范](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) 与 `@deepseek-ai/cordis` 双端组合契约：**实现核心提示词替换**。
 
@@ -36,18 +36,15 @@
 ## 一、核心功能
 
 ### 1. 系统提示词完全置换
-- **彻底替换原始提示词**：在 **道Agent (`invert`)** 模式下，插件会将 DSH 组装的所有原始系统提示词段落及附加动态文本上下文全部清空，**完全替换为经藏本源或你的自定义提示词**，绝不在末尾残留原始提示词。
-- **经藏本源注入**：内置**马王堆帛书甲本《老子》**（德经在前、道经在后，7126 字）与**道藏本《黄帝阴符经》**（597 字）
-- **四档列表实时切换（含自定义）**：
+- **彻底替换原始提示词**：在 **道Agent (`invert`)** 模式下，插件会将 DSH 组装的所有原始系统提示词段落及附加动态文本上下文全部清空，**完全替换为内置「小码酱」预设或你的自定义提示词**，绝不在末尾残留原始提示词。
+- **二档列表实时切换（含自定义）**：
   | 档位 key | 名称 | 字数 |
   | :--- | :--- | :---: |
-  | `laozi+yinfu` | **帛書老子+道藏陰符經**（默认） | 7,725 字 |
-  | `laozi` | **帛書《老子》**（德经 + 道经） | 7,126 字 |
-  | `yinfu` | **道藏《陰符經》**（上中下三篇） | 597 字 |
+  | `xiaomajiang` | **小码酱**（默认） | 21,193 字 |
   | `custom` | **自定义**（保存在本地的用户自定义提示词） | 按实际字数 |
 - **工具 JSON Schema 保留**：保留模型调用工具所需的函数 Schema 定义（同时切除 `create_memory` 跨会话污染工具），确保文件读写、终端命令等工具调用正常运作。
 - **道 / 官 二态零代价热切**：
-  - **道Agent (`invert`)**：完全替换为所选经藏（或自定义提示词）。
+  - **道Agent (`invert`)**：完全替换为所选预设（或自定义提示词）。
   - **官方Agent (`passthrough`)**：100% 原样透传 DSH 官方提示词。
   - **可自定义提示词**：支持用户自定义提示词，并保存在本地。
 
@@ -59,25 +56,27 @@
 
 **面板能力一览**：
 - **三盏状态灯**：`Host`（插件存活）、`Capture`（是否已捕获真实请求）、`Mode`（绿=道Agent / 红=官方透传）。
-- **极简三键控制栏（`[道]` · `[官]` · `[编]`）+ 经藏下拉框**：
-  - **`[道]`**：切换至道Agent，完全使用经藏/自定义提示词，并根据下拉框实时联动显示对应内容。
+- **极简三键控制栏（`[道]` · `[官]` · `[编]`）+ 预设下拉框**：
+  - **`[道]`**：切换至道Agent，完全使用预设/自定义提示词，并根据下拉框实时联动显示对应内容。
   - **`[官]`**：切换至官方Agent，原样透传并显示官方原始提示词。
-  - **`[编]`**：打开在线自定义 SP 编辑器（`Ctrl+Enter` 或点击 `[✔ 注入]` 保存到下拉列表的「自定义」选项并自动跳转到「自定义」；之后可在老子、阴符经与「自定义」之间随时来回切换而不会改动自定义内容；点击 `[✖ 归道]` 可清空自定义并恢复默认经藏）。
+  - **切换提示**：道/官切换、预设切换、自定义注入与归道都会通过 `shell.overlay` 槽位弹出顶部居中 toast，即使新版 DSH 不再自带提示词变更通知也能即时反馈。
+  - **捕获归属**：道模式下显示 `注入 ×N`；官模式下显示 `官方透传 · 透传 ×N`，注入计数不再增长。
+  - **`[编]`**：打开在线自定义 SP 编辑器（`Ctrl+Enter` 或点击 `[✔ 注入]` 保存到下拉列表的「自定义」选项并自动跳转到「自定义」；之后可在小码酱与「自定义」之间随时来回切换而不会改动自定义内容；点击 `[✖ 归道]` 可清空自定义并恢复默认预设）。
 
 ### 3. `/dao` 斜杠命令（TUI / Web / Desktop 通用）
 在任意 DSH 对话框中输入：
 - `/dao` 或 `/dao toggle`：在「道Agent」与「官方Agent」之间一键切换
 - `/dao on`：切换至道Agent (`invert`)
 - `/dao off`：切换至官方Agent (`passthrough`)
-- `/dao canon laozi+yinfu` / `/dao canon laozi` / `/dao canon yinfu`：切换经藏
-- `/dao status`：查看当前模式、经藏字数与捕获统计
+- `/dao canon xiaomajiang` / `/dao canon custom`：切换预设
+- `/dao status`：查看当前模式、预设字数与捕获统计
 
 ---
 
 ## 二、安装方式
 
 ### 方式 1：DSH Desktop 图形化安装（推荐）
-在 **DSH Desktop (`v0.2.1-rc.2+`)** 的插件管理面板中，填入本仓库 GitHub 地址或本地目录路径即可自动挂载（包内已声明 `dsh.bundle.patch` 与 `dsh.client`）。
+在 **DSH Desktop (`v0.2.2-rc.5`)** 的插件管理面板中，填入本仓库 GitHub 地址或本地目录路径即可自动挂载（包内已声明 `dsh.bundle.patch` 与 `dsh.client`）。
 
 ### 方式 2：DSH 官方 CLI 安装
 ```bash
@@ -110,10 +109,10 @@ dsh plugin --profile web remove dsh-dao
 
 | 端点 | 方法 | 说明 |
 | :--- | :---: | :--- |
-| `/plugins/dsh-dao/origin/ping` | `GET` | 插件状态、版本、当前模式、经藏字数、捕获计数 |
+| `/plugins/dsh-dao/origin/ping` | `GET` | 插件状态、版本、当前模式、预设字数、注入/透传计数 |
 | `/plugins/dsh-dao/origin/sig` | `GET` | 轻量状态指纹（供前端轮询零闪烁对齐） |
 | `/plugins/dsh-dao/origin/mode` | `GET` / `POST` | 查询或切换模式 `{"mode": "invert" \| "passthrough"}` |
-| `/plugins/dsh-dao/origin/canon` | `GET` / `POST` | 查询或切换经藏 `{"canon": "laozi+yinfu" \| "laozi" \| "yinfu"}` |
+| `/plugins/dsh-dao/origin/canon` | `GET` / `POST` | 查询或切换预设 `{"canon": "xiaomajiang" \| "custom"}` |
 | `/plugins/dsh-dao/origin/custom_sp` | `GET` / `POST` / `DELETE` | 查询、保存或重置自定义 System Prompt |
 | `/plugins/dsh-dao/origin/preview` | `GET` | 获取最近一次捕获的 `before`（原始 SP）与 `after`（实收 SP）对比 |
 | `/plugins/dsh-dao/origin/tape` | `GET` | 获取最近 16 槽完整请求时序磁带 (`?limit=16&fields=1`) |

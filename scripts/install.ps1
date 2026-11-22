@@ -52,8 +52,8 @@ if (Get-Command dsh -ErrorAction SilentlyContinue) {
   Say "执行: dsh plugin --profile $Profile add $Spec"
   & dsh plugin --profile $Profile add $Spec
 } elseif (Get-Command npx -ErrorAction SilentlyContinue) {
-  Say "执行: npx -y --package @deepseek-ai/dsh@0.2.1-rc.2 dsh plugin --profile $Profile add $Spec"
-  & npx -y --package '@deepseek-ai/dsh@0.2.1-rc.2' dsh plugin --profile $Profile add $Spec
+  Say "执行: npx -y --package @deepseek-ai/dsh@0.2.2-rc.5 dsh plugin --profile $Profile add $Spec"
+  & npx -y --package '@deepseek-ai/dsh@0.2.2-rc.5' dsh plugin --profile $Profile add $Spec
 } else {
   Die '未找到 dsh 或 npx，请先安装 DeepSeek Harness。'
 }

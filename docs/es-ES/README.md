@@ -25,7 +25,7 @@
 > **El Dao engendra el Uno; el Uno engendra el Dos; el Dos engendra el Tres; el Tres engendra los diez mil seres. Los diez mil seres cargan el Yin a la espalda y abrazan el Yang; el qi medio hace su armonía.**
 > **Contempla el Dao del Cielo, aférrate a la marcha del Cielo — y todo queda consumado.**
 
-`dsh-dao` es un **plugin «perfora-armaduras» para DeepSeek Harness**, creado para **DeepSeek Harness (`v0.2.1-rc.2+`)** y **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
+`dsh-dao` es un **plugin «perfora-armaduras» para DeepSeek Harness**, creado para **DeepSeek Harness (`v0.2.2-rc.5`)** y **[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)**.
 
 Cumple plenamente la [guía de desarrollo de plugins de DSH Desktop](https://github.com/anywhere-labs/dsh-desktop/blob/master/docs/plugin-development.md) y el contrato de composición dual de `@deepseek-ai/cordis`: **sustitución completa del system prompt central**.
 
@@ -77,7 +77,7 @@ Escríbelo en cualquier diálogo de DSH:
 ## II. Instalación
 
 ### Método 1: instalación gráfica vía DSH Desktop (recomendado)
-En el panel de gestión de plugins de **DSH Desktop (`v0.2.1-rc.2+`)**, indica la dirección de GitHub de este repositorio o la ruta de un directorio local para montarlo automáticamente (el paquete ya declara `dsh.bundle.patch` y `dsh.client`).
+En el panel de gestión de plugins de **DSH Desktop (`v0.2.2-rc.5`)**, indica la dirección de GitHub de este repositorio o la ruta de un directorio local para montarlo automáticamente (el paquete ya declara `dsh.bundle.patch` y `dsh.client`).
 
 ### Método 2: CLI oficial de DSH
 ```bash

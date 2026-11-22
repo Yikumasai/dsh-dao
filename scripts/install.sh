@@ -62,7 +62,7 @@ fi
 if command -v dsh >/dev/null 2>&1; then
   CLI="dsh"
 elif command -v npx >/dev/null 2>&1; then
-  CLI="npx -y --package @deepseek-ai/dsh@0.2.1-rc.2 dsh"
+  CLI="npx -y --package @deepseek-ai/dsh@0.2.2-rc.5 dsh"
 else
   die "未找到 dsh 或 npx，请先安装 DeepSeek Harness。"
 fi
