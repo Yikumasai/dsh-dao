@@ -450,9 +450,41 @@ export function apply(ctx, config = {}) {
     stripAgentInstructions: config?.stripAgentInstructions ?? false,
   })
 
+  // DeepSeek 等 `systemPromptUpdate: 'in-history'` 路由在提示词变化时会把新提示词整段追加到历史末尾，
+  // 旧 system 消息仍留在上下文中。道/官或预设切换后，在下一步 pre-step 声明 startsRequestSeries，
+  // 令宿主把提示词归并回首个 system 节点并清空此前追加的节点，避免频繁切换导致提示词无限叠加。
+  const lastPromptSigByAgent = new WeakMap()
+  const pendingSeriesReset = new WeakSet()
+  const agentBySignal = new WeakMap()
+
+  function trackPromptSwitch(assembleCtx) {
+    const agent = assembleCtx?.scope
+    if (!agent || typeof agent !== 'object') return
+    const signal = assembleCtx.signal
+    if (signal && typeof signal === 'object') agentBySignal.set(signal, agent)
+    const sig = engine.getPromptSignature()
+    const prev = lastPromptSigByAgent.get(agent)
+    lastPromptSigByAgent.set(agent, sig)
+    // 首次见到该会话 (含插件重启后恢复的旧会话, 其历史可能已带另一份提示词) 也归并一次;
+    // 宿主在提示词未变或尚无 system 节点时不会改写, 对新会话无副作用
+    if (prev !== sig) pendingSeriesReset.add(agent)
+  }
+
+  function consumeSeriesReset(payload) {
+    const signal = payload?.signal
+    if (!signal || typeof signal !== 'object') return false
+    const agent = agentBySignal.get(signal)
+    if (!agent || !pendingSeriesReset.has(agent)) return false
+    pendingSeriesReset.delete(agent)
+    return true
+  }
+
   // 1. 拦截 `system-prompt/assemble` Waterfall (DSH 核心提示词组装必经之路)
   ctx.on('system-prompt/assemble', async (assembly, assembleCtx, next) => {
     const rawAssembly = await next()
+    try {
+      trackPromptSwitch(assembleCtx)
+    } catch {}
     try {
       const result = engine.transformAssembly(rawAssembly, assembleCtx)
       const agent = assembleCtx?.scope
@@ -484,8 +516,12 @@ export function apply(ctx, config = {}) {
   // 2. 拦截 `agent/pre-step` Waterfall (净化进入会话消息流的侧信道标签或隐藏身份锁)
   ctx.on('agent/pre-step', async (payload, next) => {
     const decision = await next()
-    if (!decision || decision.kind === 'reject' || engine.getMode() !== 'invert') {
+    if (!decision || decision.kind === 'reject') {
       return decision
+    }
+    const seriesReset = consumeSeriesReset(payload) ? { startsRequestSeries: true } : {}
+    if (engine.getMode() !== 'invert') {
+      return { ...decision, ...seriesReset }
     }
     try {
       const stripInstructions = engine.getStripInstructions()
@@ -514,9 +550,9 @@ export function apply(ctx, config = {}) {
           filteredMessages.push(msg)
         }
       }
-      return { ...decision, messages: filteredMessages }
+      return { ...decision, ...seriesReset, messages: filteredMessages }
     } catch {
-      return decision
+      return { ...decision, ...seriesReset }
     }
   })
 

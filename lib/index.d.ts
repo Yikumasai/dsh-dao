@@ -23,6 +23,7 @@ export declare function createDaoEngine(opts?: DaoEngineConfig): {
   resetCustomSP(): Record<string, unknown>
   getStripInstructions(): boolean
   setStripInstructions(val: boolean): boolean
+  getPromptSignature(): string
   getCoreDaoPrompt(): string
   getDefaultDaoPrompt(canon?: string): string
   invertSP(spText: string): string | null

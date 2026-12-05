@@ -1017,6 +1017,16 @@ export function createDaoEngine(opts = {}) {
     }
   }
 
+  /**
+   * 当前生效提示词的身份签名: 道/官模式、预设或自定义 SP 任一变化都会改变签名
+   */
+  function getPromptSignature() {
+    const core = mode === 'invert' ? getCoreDaoPrompt() : ''
+    // 空自定义 SP 时组装回落为官方提示词原文，与官模式等价
+    if (!core) return 'passthrough'
+    return `invert|${activeCanon}|${quickHash(core)}`
+  }
+
   function getStripInstructions() {
     return stripAgentInstructions
   }
@@ -1225,6 +1235,7 @@ export function createDaoEngine(opts = {}) {
     resetCustomSP,
     getStripInstructions,
     setStripInstructions,
+    getPromptSignature,
     getCoreDaoPrompt,
     getDefaultDaoPrompt,
     invertSP,
