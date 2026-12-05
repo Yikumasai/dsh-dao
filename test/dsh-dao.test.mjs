@@ -376,3 +376,81 @@ test('T5: client.js 满足 DSH ModuleLoader 与 Purity 规范', () => {
   assert.equal(typeof registered[1].component, 'function')
   assert.ok(Object.keys(CANON_MAP).length === 2)
 })
+
+test('T6: 道/官或预设切换后下一步声明 startsRequestSeries，避免 in-history 提示词无限叠加', async () => {
+  const tmp = makeTempDir()
+  const listeners = new Map()
+  let registeredCommand = null
+  const fakeCtx = {
+    on(event, fn) {
+      listeners.set(event, fn)
+      return () => listeners.delete(event)
+    },
+    emit() {},
+    get() {
+      return undefined
+    },
+    effect(fn) {
+      const dispose = fn()
+      return typeof dispose === 'function' ? dispose : () => {}
+    },
+    inject(deps, cb) {
+      if (deps.includes('commands')) {
+        cb({
+          ...fakeCtx,
+          commands: {
+            register(cmd) {
+              registeredCommand = cmd
+              return () => {}
+            },
+          },
+        })
+      }
+    },
+  }
+  apply(fakeCtx, { stateDir: tmp })
+  const assembleHook = listeners.get('system-prompt/assemble')
+  const preStepHook = listeners.get('agent/pre-step')
+
+  const rawAssembly = async () => ({
+    sections: [{ name: 'harness:identity', text: 'You are an AI agent powered by DeepSeek Harness.' }],
+    contexts: [],
+    tools: [],
+    variables: {},
+  })
+  async function step(agent, signal, kind = 'enter') {
+    await assembleHook({}, { agent, scope: agent, signal }, rawAssembly)
+    return preStepHook({ messages: [], turn: 1, step: 0, signal }, async () => ({ kind, messages: [] }))
+  }
+
+  const agentA = { id: 'sess-a' }
+  const agentB = { id: 'sess-b' }
+  const signalA = new AbortController().signal
+  const signalB = new AbortController().signal
+
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
+  assert.equal((await step(agentB, signalB)).startsRequestSeries, undefined)
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
+
+  // 道 → 官：官模式下同样需要归并
+  registeredCommand.handler({ rawInput: 'off' })
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
+
+  // 被拒绝的步不消耗待归并标记
+  registeredCommand.handler({ rawInput: 'on' })
+  assert.equal((await step(agentA, signalA, 'reject')).startsRequestSeries, undefined)
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
+
+  // 会话 B 期间经历 官 → 道，只看自身上次签名
+  assert.equal((await step(agentB, signalB)).startsRequestSeries, undefined)
+
+  // 预设切换 (小码酱 → 空自定义，组装回落官方原文) 同样触发，切回小码酱再次触发
+  registeredCommand.handler({ rawInput: 'canon custom' })
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
+  registeredCommand.handler({ rawInput: 'canon xiaomajiang' })
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
+
+  fs.rmSync(tmp, { recursive: true, force: true })
+})
