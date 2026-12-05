@@ -428,8 +428,9 @@ test('T6: 道/官或预设切换后下一步声明 startsRequestSeries，避免 
   const signalA = new AbortController().signal
   const signalB = new AbortController().signal
 
-  assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
-  assert.equal((await step(agentB, signalB)).startsRequestSeries, undefined)
+  // 首次见到会话 (可能是插件重启后恢复的旧会话) 归并一次, 之后同状态不重复
+  assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
+  assert.equal((await step(agentB, signalB)).startsRequestSeries, true)
   assert.equal((await step(agentA, signalA)).startsRequestSeries, undefined)
 
   // 道 → 官：官模式下同样需要归并
@@ -442,7 +443,7 @@ test('T6: 道/官或预设切换后下一步声明 startsRequestSeries，避免 
   assert.equal((await step(agentA, signalA, 'reject')).startsRequestSeries, undefined)
   assert.equal((await step(agentA, signalA)).startsRequestSeries, true)
 
-  // 会话 B 期间经历 官 → 道，只看自身上次签名
+  // 会话 B 期间经历 道 → 官 → 道，自身签名未变则不归并
   assert.equal((await step(agentB, signalB)).startsRequestSeries, undefined)
 
   // 预设切换 (小码酱 → 空自定义，组装回落官方原文) 同样触发，切回小码酱再次触发
